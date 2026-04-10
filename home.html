@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Smart Health Dashboard</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI';}
+body{display:flex;background:#f4f7f6;height:100vh;}
+.sidebar{width:220px;background:#1a1a2e;color:white;padding:20px;}
+.sidebar h2{text-align:center;color:#1abc9c;}
+.main{flex:1;padding:20px;}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px;}
+.card{background:white;padding:20px;border-radius:12px;text-align:center;}
+
+/* 🔥 AI TOOL DESIGN */
+.ai-tool{
+background:linear-gradient(135deg,#ffffff,#f3e5ff);
+padding:25px;
+border-radius:20px;
+box-shadow:0 10px 30px rgba(0,0,0,0.1);
+border-left:6px solid #8e44ad;
+}
+
+.ai-header{display:flex;justify-content:space-between;align-items:center;}
+.ai-status{background:#e8f5e9;color:#27ae60;padding:5px 12px;border-radius:20px;font-size:12px;}
+
+.ai-input-box{display:flex;gap:10px;margin-top:15px;}
+.ai-input-box input{flex:1;padding:12px;border-radius:10px;border:2px solid #eee;}
+.analyze-btn{background:#8e44ad;color:white;padding:12px;border-radius:10px;}
+.voice-btn{background:#27ae60;color:white;padding:12px;border-radius:10px;}
+
+.ai-output{margin-top:20px;padding:15px;background:#faf5ff;border-radius:10px;}
+
+button{border:none;cursor:pointer;}
+.sos{background:#e74c3c;color:white;padding:12px;margin-top:10px;border-radius:10px;}
+.call{background:#e67e22;color:white;padding:12px;border-radius:10px;margin-top:10px;}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>AI Care</h2>
+</div>
+
+<div class="main">
+
+<h1>AI Smart Health Dashboard</h1>
+
+<!-- LIVE DATA -->
+<div class="stats">
+<div class="card">❤️ BPM<br><span id="bpm">75</span></div>
+<div class="card">🫁 SpO2<br><span id="spo2">98</span></div>
+<div class="card">🌡 Temp<br><span id="temp">36.6</span></div>
+<div class="card">🔋 Battery<br><span id="bat">90</span></div>
+</div>
+
+<!-- 🔥 AI TOOL -->
+<div class="ai-tool">
+
+<div class="ai-header">
+<h2>🧠 AI Health Assistant</h2>
+<span class="ai-status">AI ACTIVE</span>
+</div>
+
+<p style="font-size:13px;color:#7f8c8d;">Speak or type symptoms</p>
+
+<div class="ai-input-box">
+<input id="input" placeholder="e.g dizziness, chest pain...">
+<button class="analyze-btn" onclick="runAI()">Analyze</button>
+<button class="voice-btn" onclick="startVoice()">🎤</button>
+</div>
+
+<div id="output" class="ai-output"></div>
+
+</div>
+
+<button class="call" onclick="callDoctor()">📞 Call Doctor</button>
+<button class="sos" onclick="sendSOS()">🚨 WhatsApp SOS</button>
+
+</div>
+
+<script>
+
+// FAKE SENSOR
+setInterval(()=>{
+document.getElementById('bpm').innerText=Math.floor(Math.random()*30+60);
+document.getElementById('spo2').innerText=Math.floor(Math.random()*4+95);
+document.getElementById('temp').innerText=(36+Math.random()).toFixed(1);
+},3000);
+
+
+// 🧠 AI LOGIC
+function runAI(){
+
+let q=document.getElementById("input").value.toLowerCase();
+let bpm=parseInt(document.getElementById("bpm").innerText);
+let spo2=parseInt(document.getElementById("spo2").innerText);
+let temp=parseFloat(document.getElementById("temp").innerText);
+
+let level="",status="",ans="",sol=[];
+
+// HEART
+if(bpm<60){level="LOW";status="❌ BAD";ans="Heart rate low";sol=["Consult doctor"];}
+else if(bpm<=100){level="NORMAL";status="✅ GOOD";}
+else{level="HIGH";status="❌ BAD";ans="Heart rate high";sol=["Relax","Monitor"];}
+
+// OXYGEN
+if(spo2<94){level="LOW";status="❌ BAD";ans="Oxygen low";sol=["Breathing","Emergency"];triggerEmergency();}
+
+// TEMP
+if(temp>37.5){level="HIGH";status="⚠ NORMAL";ans="Fever";sol=["Rest","Fluids"];}
+if(temp<35){level="LOW";status="❌ BAD";ans="Cold body";sol=["Warm clothes"];}
+
+// QUERY
+if(q.includes("dehydration")){level="MEDIUM";status="⚠ NORMAL";ans="Dehydration";sol=["Drink water"];}
+if(q.includes("anxiety")){level="MEDIUM";status="⚠ NORMAL";ans="Anxiety";sol=["Relax"];}
+if(q.includes("depression")){level="HIGH";status="❌ BAD";ans="Depression";sol=["Talk help"];}
+if(q.includes("fall")){level="MEDIUM";status="⚠ NORMAL";ans="Fall risk";sol=["Lock chair"];}
+
+// DEFAULT
+if(ans==""){ans="All vitals normal";sol=["Healthy"];status="✅ GOOD";level="NORMAL";}
+
+// OUTPUT
+let html=`
+<b>📊 AI REPORT</b><br><br>
+<b>Level:</b> ${level}<br>
+<b>Status:</b> ${status}<br><br>
+<b>Q:</b What is happening?<br>
+<b>A:</b> ${ans}<br><br>
+<ul>${sol.map(s=>"<li>"+s+"</li>").join("")}</ul>
+`;
+
+document.getElementById("output").innerHTML=html;
+
+// VOICE
+speak(ans);
+}
+
+
+// 🎤 VOICE INPUT
+function startVoice(){
+const rec=new(window.SpeechRecognition||window.webkitSpeechRecognition)();
+rec.lang="en-IN";
+rec.start();
+
+speak("Tell your symptoms");
+
+rec.onresult=(e)=>{
+let t=e.results[0][0].transcript;
+document.getElementById("input").value=t;
+runAI();
+};
+}
+
+
+// 👩 FEMALE VOICE
+function speak(msg){
+window.speechSynthesis.cancel();
+let s=new SpeechSynthesisUtterance(msg);
+
+let voices=speechSynthesis.getVoices();
+let female=voices.find(v=>v.name.toLowerCase().includes("female")||v.name.includes("Zira")||v.name.includes("Samantha"));
+
+if(female)s.voice=female;
+
+speechSynthesis.speak(s);
+}
+
+speechSynthesis.onvoiceschanged=()=>{};
+
+
+// 🚨 EMERGENCY
+function triggerEmergency(){
+alert("🚨 Emergency!");
+window.location.href="tel:+919373092004";
+}
+
+
+// 📞 CALL
+function callDoctor(){
+window.location.href="tel:+919373092004";
+}
+
+
+// 📲 SOS
+function sendSOS(){
+let msg="Emergency Help Needed!";
+window.open(`https://wa.me/?text=${msg}`);
+}
+
+</script>
+
+</body>
+</html>
